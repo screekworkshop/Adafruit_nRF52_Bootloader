@@ -27,6 +27,7 @@
 
 #if CFG_TUD_MSC
 
+#include "app_timer.h"
 #include "bootloader.h"
 
 /*------------------------------------------------------------------*/
@@ -37,6 +38,38 @@
 /* UF2
  *------------------------------------------------------------------*/
 static WriteState _wr_state = { 0 };
+APP_TIMER_DEF(_uf2_restart_timer);
+static bool _uf2_restart_timer_created = false;
+
+static void uf2_restart_timer_handler(void *context)
+{
+  (void) context;
+
+  dfu_update_status_t update_status;
+  memset(&update_status, 0, sizeof(dfu_update_status_t));
+  update_status.status_code = DFU_UPDATE_APP_COMPLETE;
+  bootloader_dfu_update_process(update_status);
+}
+
+static void uf2_restart_timer_start(void)
+{
+  uint32_t err_code;
+
+  if (!_uf2_restart_timer_created)
+  {
+    err_code = app_timer_create(&_uf2_restart_timer, APP_TIMER_MODE_SINGLE_SHOT,
+                                uf2_restart_timer_handler);
+    APP_ERROR_CHECK(err_code);
+    _uf2_restart_timer_created = true;
+  }else
+  {
+    err_code = app_timer_stop(_uf2_restart_timer);
+    APP_ERROR_CHECK(err_code);
+  }
+
+  err_code = app_timer_start(_uf2_restart_timer, APP_TIMER_TICKS(10000), NULL);
+  APP_ERROR_CHECK(err_code);
+}
 
 void read_block(uint32_t block_no, uint8_t *data);
 int  write_block(uint32_t block_no, uint8_t *data, WriteState *state);
@@ -201,6 +234,7 @@ void tud_msc_write10_complete_cb(uint8_t lun)
     {
       dfu_update_status_t update_status;
       memset(&update_status, 0, sizeof(dfu_update_status_t ));
+      bool app_update_complete = false;
 
       if ( _wr_state.update_bootloader )
       {
@@ -234,11 +268,18 @@ void tud_msc_write10_complete_cb(uint8_t lun)
       {
         // update App
         update_status.status_code = DFU_UPDATE_APP_COMPLETE;
+        app_update_complete = true;
 
         PRINTF("Application update complete\r\n");
       }
 
-      bootloader_dfu_update_process(update_status);
+      if (app_update_complete)
+      {
+        uf2_restart_timer_start();
+      }else
+      {
+        bootloader_dfu_update_process(update_status);
+      }
 
       led_state(STATE_WRITING_FINISHED);
     }
