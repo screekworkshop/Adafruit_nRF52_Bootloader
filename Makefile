@@ -13,7 +13,7 @@
 # - DEFAULT_TO_OTA_DFU : if entering DFU, by default enter OTA DFU instead of Serial DFU
 #------------------------------------------------------------------------------
 
-PYTHON = python
+PYTHON = python3
 
 # local customization
 -include Makefile.user
@@ -382,7 +382,7 @@ endif
 #   1.2.3
 #   1.2.3-147-gd71abcd
 # If the version string does not match MAJOR.MINOR.PATCH, defaults to 0.0.0.
-_VER3 := $(shell echo "$(GIT_VERSION)" | sed -E 's/^v?([0-9]+)\.([0-9]+)\.([0-9]+).*/\1 \2 \3/; t; s/.*/0 0 0/')
+_VER3 := $(shell echo "$(GIT_VERSION)" | gsed -E 's/^v?([0-9]+)\.([0-9]+)\.([0-9]+).*/\1 \2 \3/; t; s/.*/0 0 0/')
 
 # Split extracted version into individual numeric components
 _VER_MAJ := $(word 1,$(_VER3))
