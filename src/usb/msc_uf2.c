@@ -67,7 +67,7 @@ static void uf2_restart_timer_start(void)
     APP_ERROR_CHECK(err_code);
   }
 
-  err_code = app_timer_start(_uf2_restart_timer, APP_TIMER_TICKS(10000), NULL);
+  err_code = app_timer_start(_uf2_restart_timer, APP_TIMER_TICKS(1000), NULL);
   APP_ERROR_CHECK(err_code);
 }
 
